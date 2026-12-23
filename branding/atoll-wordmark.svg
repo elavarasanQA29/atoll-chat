@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 144" fill="none">
+  <g transform="translate(12 8)">
+    <rect width="128" height="128" rx="28" fill="#0b3b40"/>
+    <path d="M104.33 45.71A42.5 42.5 0 0 1 52.37 103.42A6.3 6.3 0 0 1 56.26 91.44A29.900000000000002 29.900000000000002 0 0 0 92.82 50.84A6.3 6.3 0 0 1 104.33 45.71Z" fill="#0f766e"/>
+    <path d="M22.96 65.23L22.46 96.79Q22.34 104.68 30.23 104.83L61.79 105.44L44.46 83.32Z" fill="#2dd4bf"/>
+    <path d="M107.6 70.42A42.75 42.75 0 1 1 46.76 24.58A8.75 8.75 0 0 1 54.43 40.31A25.25 25.25 0 1 0 90.37 67.38A8.75 8.75 0 0 1 107.6 70.42Z" fill="#2dd4bf"/>
+    <path d="M80.12 22.83A42.75 42.75 0 0 1 101.75 40.35A8.75 8.75 0 0 1 86.91 49.62A25.25 25.25 0 0 0 74.14 39.27A8.75 8.75 0 0 1 80.12 22.83Z" fill="#f4e3c1"/>
+    <circle cx="65.5" cy="63" r="25.25" fill="#0b3b40"/>
+  </g>
+  <text x="164" y="99" fill="#0b3b40" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="82" font-weight="700" letter-spacing="-2.5">Atoll</text>
+</svg>

@@ -1,0 +1,66 @@
+name: Release
+
+# Releases Atoll, by hand from the Actions tab: when the version in apps/worker/package.json is a new
+# one, tags the commit v<version> and publishes the release, with notes that list the pull requests
+# merged since the last. Copies of Atoll update from release to release
+# (docs/self-hosting.md#updating). A beta's version, such as 0.5.0-beta.1, is published as a
+# pre-release, which GitHub never takes for the latest release, and no copy is offered it unless it
+# asks for one (docs/self-hosting.md#betas).
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    # Releases come from Atoll's own repository, not from the copies Deploy to Cloudflare makes of it.
+    if: github.repository == 'elavarasanQA29/atoll-chat'
+    runs-on: ubuntu-latest
+    steps:
+      # Pinned to a commit, not a tag, because this job can write to the repository. It's the commit v5 pointed at.
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - name: Release the version, if it's new
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(jq -r .version apps/worker/package.json)
+          # Copies tell a release from a beta by its tag, and know no other kind.
+          if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-beta\.[0-9]+)?$ ]]; then
+            echo "::error::Atoll's version is a release's, such as 1.2.3, or a beta's of one, such as 1.2.3-beta.1, not $version."
+            exit 1
+          fi
+          if git ls-remote --exit-code --tags origin "refs/tags/v$version" > /dev/null; then
+            echo "Atoll $version is out already."
+            exit 0
+          fi
+          # The notes list what's changed since the release before, which copies come from, or for a beta,
+          # since the release or beta before, newest first with a beta before its release. Apart from a
+          # pipe, so a failed lookup fails the step rather than reading as no releases.
+          tags=$(git -c versionsort.suffix=- ls-remote --tags --refs --sort=-v:refname origin 'refs/tags/v*')
+          if [[ "$version" == *-beta.* ]]; then
+            previous=$(echo "$tags" | cut -f 2 | head -n 1)
+          else
+            previous=$(echo "$tags" | cut -f 2 | grep -v -e '-beta\.' | head -n 1)
+          fi
+          from=()
+          if [ -n "$previous" ]; then from=(--notes-start-tag "${previous#refs/tags/}"); fi
+          if [[ "$version" == *-beta.* ]]; then
+            title="Atoll ${version/-beta./ beta }"
+            deploy="https://deploy.workers.cloudflare.com/?url=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/tree/v$version"
+            intro=$(cat <<EOF
+          **This is a beta of Atoll ${version%%-*}**, for trying what's coming before it's released. Copies of Atoll aren't offered it unless they ask for a beta or run one already, and Admin tells nobody on a release that it's out. To try it, deploy it as a new Atoll with the button below, run it on your computer, or bring a copy you have up to it, as [Betas]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/main/docs/self-hosting.md#betas) says.
+
+          [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)]($deploy)
+          EOF
+            )
+            gh release create "v$version" --target "$GITHUB_SHA" --title "$title" --prerelease --notes "$intro" --generate-notes "${from[@]}"
+          else
+            title="Atoll $version"
+            gh release create "v$version" --target "$GITHUB_SHA" --title "$title" --generate-notes "${from[@]}"
+          fi
+          echo "Released [$title]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/v$version)." >> "$GITHUB_STEP_SUMMARY"

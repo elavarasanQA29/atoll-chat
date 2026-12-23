@@ -1,0 +1,103 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  # Run by hand to add the browser tests, which take the most Actions minutes.
+  workflow_dispatch:
+
+# The checks only read the repository, so their token can only read it.
+permissions:
+  contents: read
+
+# The jobs run only in Atoll's own repository and on pull requests to it: the copies Deploy to
+# Cloudflare makes of it skip them, so they don't spend their owners' Actions minutes.
+jobs:
+  check:
+    if: github.repository == 'elavarasanQA29/atoll-chat'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Released migrations stay as they are
+        # Deployments apply each migration once, by name, so a change to a released one would reach
+        # only new deployments, never those that update: a schema change goes in a new migration. A
+        # beta's are released too, to the copies that take it.
+        run: |
+          # Apart from a pipe, so a failed lookup fails the step rather than reading as no releases.
+          # Newest first, with a beta, such as v1.2.0-beta.1, before its release, which has all it has.
+          releases=$(git -c versionsort.suffix=- ls-remote --tags --refs --sort=-v:refname origin 'refs/tags/v*')
+          release=$(echo "$releases" | head -n 1 | cut -f 2)
+          if [ -z "$release" ]; then exit 0; fi
+          git fetch --quiet --no-tags --depth=1 origin "+$release:$release"
+          changed=$(git diff --name-only --no-renames --diff-filter=DMT "$release" HEAD -- apps/worker/migrations apps/worker/search-migrations)
+          if [ -n "$changed" ]; then
+            echo "::error::${release#refs/tags/} released these migrations, so they can't change; add a new one instead:" $changed
+            exit 1
+          fi
+      - name: Copies are offered Atoll's Update Atoll workflow
+        # A copy without the workflow is offered the one kept beside the deploy script, by the deploy and
+        # by General's release card, and the tests read that one, since a copy's .github keeps its own
+        # workflow, or none. Only Atoll's own .github has Atoll's, to check it against.
+        run: |
+          if ! diff -u .github/workflows/update-atoll.yml apps/worker/scripts/update-atoll.yml; then
+            echo "::error::Copies are offered apps/worker/scripts/update-atoll.yml, which has to match .github/workflows/update-atoll.yml: copy that over it."
+            exit 1
+          fi
+      - uses: pnpm/action-setup@v5
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm build
+
+  e2e:
+    if: github.event_name == 'workflow_dispatch' && github.repository == 'elavarasanQA29/atoll-chat'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v5
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @atoll/e2e exec playwright install --with-deps chromium
+      - run: pnpm test:e2e
+      - uses: actions/upload-artifact@v6
+        if: failure()
+        with:
+          name: playwright-report
+          path: e2e/playwright-report/
+          retention-days: 14
+
+  # The same browser tests in Safari's engine, which every browser on an iPhone or iPad shows pages
+  # with: the first run, the feature suite and two iPhones (e2e/projects/webkit.ts).
+  e2e-webkit:
+    if: github.event_name == 'workflow_dispatch' && github.repository == 'elavarasanQA29/atoll-chat'
+    runs-on: ubuntu-latest
+    env:
+      E2E_BROWSER: webkit
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v5
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @atoll/e2e exec playwright install --with-deps webkit
+      # GitHub's machine hands the memory of a process that crashes to a program that writes it to the
+      # disk. A crashed page's 600 to 800 MB kept the disk busy for about 16 seconds, and for 34 to 71
+      # where two crashed close together, and the tests that waited on it meanwhile timed out. So no
+      # core dump is written, and a crash costs the tests beside it nothing.
+      - run: ulimit -c 0 && pnpm test:e2e
+      - uses: actions/upload-artifact@v6
+        if: failure()
+        with:
+          name: playwright-report-webkit
+          path: e2e/playwright-report/
+          retention-days: 14

@@ -1,0 +1,43 @@
+name: Performance
+
+# Runs on demand: by hand from the Actions tab.
+on:
+  workflow_dispatch:
+    inputs:
+      profile:
+        description: Which profile to run
+        type: choice
+        options: [quick, full]
+        default: quick
+
+# The run only reads the repository; its report goes to the step summary and an artifact.
+permissions:
+  contents: read
+
+# A newer run replaces one still in progress on the same branch.
+concurrency:
+  group: perf-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  perf:
+    # In Atoll's own repository only, not the copies Deploy to Cloudflare makes of it.
+    if: github.repository == 'elavarasanQA29/atoll-chat'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v5
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm perf ${{ inputs.profile != 'full' && '--quick' || '' }} --out perf-results
+      - if: always() && hashFiles('perf-results/report.md') != ''
+        run: cat perf-results/report.md >> "$GITHUB_STEP_SUMMARY"
+      - if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: perf-results
+          path: perf-results/

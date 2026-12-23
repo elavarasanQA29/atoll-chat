@@ -1,0 +1,73 @@
+# How `pnpm package` packages the app for the system it runs on, into release/. A Mac's is signed with a
+# Developer ID and notarized by Apple where it's given them (README.md#signing-the-mac-app), and signed ad
+# hoc otherwise. Windows' isn't signed yet.
+
+# Atoll's identity, as src/brand.ts has it (brand.test.ts keeps the two in step).
+appId: com.atoll.chat
+productName: Atoll
+copyright: Released under the MIT License
+artifactName: ${productName}-${version}-${os}-${arch}.${ext}
+directories:
+  output: release
+  buildResources: build
+# Nothing is published from here, so no package carries the feed an updater reads, nor updates itself:
+# scripts/publish-mac.ts publishes a signed Mac app (README.md#publishing-the-mac-app). Left unset, electron-builder would
+# guess at GitHub releases whenever a GitHub token is about.
+publish: null
+files:
+  - dist/**
+  - package.json
+# The MIT License and its copyright notices travel with every copy of the app: Help > Licenses opens them.
+extraResources:
+  - from: ../../LICENSE
+    to: LICENSE.txt
+# The app's icon, from build/: icon.png for Windows and Linux, in its light look, and on a Mac the Icon
+# Composer icon, icon.icon, which macOS 26 draws light, dark or tinted as the system is, and Xcode 26's
+# actool compiles, with an .icns of its light look for older macOS.
+icon: icon.png
+
+# What would let the packaged app run as plain Node, or be inspected, is off, and it checks its own
+# files as it starts.
+electronFuses:
+  runAsNode: false
+  # Sign-ins are encrypted with a key the system keeps, as Chrome's are, except in a Mac build that
+  # isn't signed, since macOS would ask for the keychain's password
+  # as each new one starts. Turning this on keeps what was saved without it; turning it off loses
+  # what was saved with it.
+  enableCookieEncryption: true
+  enableNodeOptionsEnvironmentVariable: false
+  enableNodeCliInspectArguments: false
+  enableEmbeddedAsarIntegrityValidation: true
+  onlyLoadAppFromAsar: true
+  grantFileProtocolExtraPrivileges: false
+
+mac:
+  category: public.app-category.social-networking
+  icon: icon.icon
+  target:
+    - target: dmg
+      arch: [arm64, x64]
+    - target: zip
+      arch: [arm64, x64]
+  hardenedRuntime: true
+  entitlements: build/entitlements.mac.plist
+  entitlementsInherit: build/entitlements.mac.plist
+  extendInfo:
+    NSCameraUsageDescription: Atoll shows your camera in huddles when you turn it on.
+    NSMicrophoneUsageDescription: Atoll lets people hear you in huddles.
+
+win:
+  target:
+    - target: nsis
+      arch: [x64, arm64]
+
+linux:
+  target: [AppImage, deb]
+  # Named again, since electron-builder takes a Mac's icon for Linux's where Linux names none.
+  icon: icon.png
+  # The window's class names the app's .desktop file, so desktops show its windows as the app's.
+  syncDesktopName: true
+  category: Network
+  # A .deb names its maintainer with an address.
+  maintainer: Elavarasan M <elavarasanQA29@users.noreply.github.com>
+  synopsis: Atoll's desktop app

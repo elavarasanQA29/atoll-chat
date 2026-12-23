@@ -1,0 +1,7 @@
+# How GitHub writes a release's notes, which list the pull requests merged since the release before.
+# Those labelled desktop are left out: a release is of the Atoll that copies run, and the desktop app
+# ships apart from it.
+changelog:
+  exclude:
+    labels:
+      - desktop

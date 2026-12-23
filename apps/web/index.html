@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <!-- viewport-fit=cover runs the page under the notch
+         (the layout pads with env(safe-area-inset-*)), and resizes-content makes Android shrink the
+         page above the on-screen keyboard instead of covering the composer. -->
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
+    <meta name="color-scheme" content="light dark" />
+    <!-- What lets browsers install Atoll as an app. The theme color is Atoll's dark teal in light and dark
+         alike: THEME_COLOR in packages/protocol, which a static page
+         can't import. mobile-web-app-capable is there beside Apple's, since Chrome warns on every page
+         that has only Apple's. -->
+    <meta name="theme-color" content="#0b3b40" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <link rel="manifest" href="/webmanifest.json" />
+    <!-- The app's icon, Atoll's F on white: the SVG wraps the PNG, and
+         the 48px PNG is for browsers that can't read an SVG icon. -->
+    <link rel="icon" type="image/png" sizes="48x48" href="/logos/app-icon-48.png" />
+    <link rel="icon" type="image/svg+xml" href="/logos/app-icon.svg" />
+    <link rel="apple-touch-icon" href="/logos/apple-touch-icon.png" />
+    <!-- The same as PRODUCT_NAME in packages/protocol, which a static page can't import. -->
+    <title>Atoll</title>
+    <script>
+      // Apply the saved appearance before first paint. src/lib/appearance.ts does the same for each change
+      // from then on. The theme color above stays the same in either.
+      (function () {
+        var saved;
+        try { saved = localStorage.getItem("atoll:appearance"); } catch (e) {}
+        var mode = saved === "light" || saved === "dark" ? saved : "system";
+        var dark = mode === "dark" || (mode === "system" && matchMedia("(prefers-color-scheme: dark)").matches);
+        var html = document.documentElement;
+        html.classList.toggle("dark", dark);
+        html.setAttribute("data-appearance", mode);
+        html.style.colorScheme = dark ? "dark" : "light";
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

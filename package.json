@@ -1,0 +1,50 @@
+{
+  "name": "atoll",
+  "version": "1.0.0",
+  "description": "Self-hosted team chat on Cloudflare Workers and Durable Objects, with a React web app.",
+  "license": "MIT",
+  "repository": { "type": "git", "url": "git+https://github.com/elavarasanQA29/atoll-chat.git" },
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.18.3",
+  "engines": {
+    "node": "^22.22.2 || ^24.15.0 || >=26.0.0"
+  },
+  "scripts": {
+    "dev": "pnpm --parallel --filter @atoll/worker --filter @atoll/web dev",
+    "build": "pnpm -r build",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm -r test",
+    "test:e2e": "pnpm --filter @atoll/e2e test:e2e",
+    "test:features": "pnpm --filter @atoll/e2e test:e2e --project features",
+    "test:mobile": "pnpm --filter @atoll/e2e test:e2e --project 'mobile *'",
+    "screenshots": "pnpm --filter @atoll/e2e test:e2e --project screenshots --update-snapshots",
+    "deploy": "node apps/worker/scripts/deploy.ts",
+    "vapid:keys": "node apps/worker/scripts/vapid-keys.ts",
+    "perf": "pnpm --filter @atoll/perf start",
+    "seed": "node apps/worker/scripts/seed.ts"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.3",
+    "wrangler": "^4.149.0"
+  },
+  "cloudflare": {
+    "bindings": {
+      "ATOLL_SETUP_PASSWORD": {
+        "description": "Make up a setup password nobody would guess. The setup page asks for it once, so only you can set up your workspace. Forgot it? Change it in the Worker's Settings, under Variables and Secrets."
+      },
+      "EMAIL": {
+        "description": "Cloudflare Email Service, which sends the email once your account is on Workers Paid and has a domain onboarded to Email Sending."
+      },
+      "FILES": {
+        "description": "The R2 bucket for the files people upload to rooms. Each workspace needs its own, so if another workspace already uses the bucket picked here, choose Create new and give it any name."
+      },
+      "STORAGE_BACKEND": {
+        "description": "Where messages live. Keep `do-sqlite`: each room keeps its own, which scales furthest. Or type `d1` for one database you can query, export and restore. Switching later starts an empty workspace."
+      },
+      "DB": {
+        "description": "Holds messages only if STORAGE_BACKEND is `d1`, up to 500 MB on Workers Free or 10 GB on Workers Paid. Each workspace needs its own, so if this one is in use, choose Create new."
+      }
+    }
+  }
+}

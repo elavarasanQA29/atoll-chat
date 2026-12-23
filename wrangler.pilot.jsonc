@@ -1,0 +1,73 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // Restricted-mode template: an invite-only Atoll with no paid bindings. Read docs/restricted-mode.md
+  // first. wrangler.jsonc stays the standard config; this file is used only when named with --config.
+  // It holds no account ID, domain, contact or secret: copy it outside the repository and fill those in
+  // there.
+  //
+  // Fail-closed choices, each relative to wrangler.jsonc:
+  // - no workers.dev address, no Preview URLs and no routes, so a deploy of this file answers nowhere;
+  // - no R2 bucket (files, photos, avatars and logo uploads answer 503, file addresses 404);
+  // - no Images, no send_email and no D1 binding;
+  // - no Workers Logs, traces, Logpush or source-map upload;
+  // - no fetch of the published models file.
+  // The name is a placeholder. Replace it in the private copy.
+  "name": "atoll-chat-pilot-placeholder",
+  "main": "apps/worker/src/index.ts",
+  "compatibility_date": "2026-10-01",
+  "compatibility_flags": ["global_fetch_strictly_public", "nodejs_compat"],
+
+  "observability": {
+    "enabled": false,
+    "logs": { "enabled": false, "invocation_logs": false },
+    "traces": { "enabled": false }
+  },
+  "logpush": false,
+  "upload_source_maps": false,
+  "send_metrics": false,
+  "workers_dev": false,
+  "preview_urls": false,
+
+  // Same as wrangler.jsonc. Keep the two lists in step.
+  "assets": {
+    "directory": "apps/web/dist",
+    "binding": "ASSETS",
+    "not_found_handling": "404-page",
+    "run_worker_first": ["/*", "!/assets/*", "!/app-version.json", "!/browsers/*", "!/globe.svg", "!/logos/*", "!/lucide/*", "!/iconoir/*", "!/emojibase/*", "!/screenshots/*", "!/shortcuts/*", "!/atoll-icon.png", "!/assistant-avatar.svg", "!/robots.txt"]
+  },
+
+  // Same Durable Object bindings and migration tags as wrangler.jsonc. Never edit or drop a released tag.
+  "durable_objects": {
+    "bindings": [
+      { "name": "CHAT_ROOM", "class_name": "ChatRoom" },
+      { "name": "WORKSPACE", "class_name": "Workspace" },
+      { "name": "PASSWORD_HASHER", "class_name": "PasswordHasher" },
+      { "name": "UNFURLER", "class_name": "Unfurler" },
+      { "name": "SEARCH_INDEX", "class_name": "SearchIndex" },
+      { "name": "APP_CONNECTOR", "class_name": "AppConnector" },
+      { "name": "OUTSIDE_AI", "class_name": "OutsideAi" }
+    ]
+  },
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["ChatRoom"] },
+    { "tag": "v2", "new_sqlite_classes": ["Workspace"] },
+    { "tag": "v3", "new_sqlite_classes": ["PasswordHasher"] },
+    { "tag": "v4", "new_sqlite_classes": ["Unfurler"] },
+    { "tag": "v5", "new_sqlite_classes": ["SearchIndex"] },
+    { "tag": "v6", "new_sqlite_classes": ["AppConnector"] },
+    { "tag": "v7", "new_sqlite_classes": ["OutsideAi"] }
+  ],
+
+  "vars": {
+    // The pinned default. With no D1 binding here, the deploy wrapper refuses "d1".
+    "STORAGE_BACKEND": "do-sqlite",
+    // Blank: offer only the models list this release shipped with; never fetch the published file.
+    "ATOLL_MODELS_URL": "",
+    // The restricted-mode lock (apps/worker/src/pilot-lock.ts): invitations are the only way in, no
+    // email, and the Worker and rooms ignore R2 and Images; huddles, Atoll AI, AI apps, Resend, open
+    // sign-up, the join link, Email domain, guest sign-in, Memberful and SSO stay off whatever is
+    // stored. Required here. Only for a fresh, isolated Worker: add no keys or paid bindings. The lock
+    // does not cover the operator rules in docs/restricted-mode.md.
+    "ATOLL_PILOT_LOCK": "true"
+  }
+}
